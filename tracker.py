@@ -1,4 +1,4 @@
-"""Check eBay for listings that match config.json and alert you via ntfy and GitHub email."""
+"""Check eBay for listings that match config.json and push new ones to your phone via ntfy."""
 import base64, json, os, sys, urllib.parse, urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
@@ -84,38 +84,6 @@ def notify(title, message, link=None):
     call("https://ntfy.sh/", json.dumps(payload).encode(), {"Content-Type": "application/json"})
 
 
-def open_issue(title, message, link=None):
-    """Backup alert: GitHub emails the repository owner because the issue mentions them."""
-    token, repo = os.environ.get("GITHUB_TOKEN"), os.environ.get("GITHUB_REPOSITORY")
-    if not (token and repo):
-        return
-    body = f"@{repo.split('/')[0]} {message}"
-    if link:
-        body += f"\n\n[Open on eBay]({link})"
-    call(f"https://api.github.com/repos/{repo}/issues",
-         json.dumps({"title": title[:250], "body": body}).encode(), {
-             "Authorization": f"Bearer {token}",
-             "Accept": "application/vnd.github+json",
-             "Content-Type": "application/json",
-         })
-
-
-def attempt(label, send, *args):
-    """Send one alert. Returns False on failure so the other channel still gets its turn."""
-    try:
-        send(*args)
-        return True
-    except Exception as error:
-        print(f"{label} alert failed: {error}", file=sys.stderr)
-        return False
-
-
-def send_test():
-    title, message = "eBay tracker: test alert", "This is only a test. New matches will arrive like this."
-    sent = [attempt("ntfy", notify, title, message), attempt("Email", open_issue, title, message)]
-    sys.exit(0 if all(sent) else 1)
-
-
 def main():
     config = json.loads((HERE / "config.json").read_text())
     seen = json.loads(SEEN.read_text()) if SEEN.exists() else {}
@@ -142,24 +110,10 @@ def main():
             for item in new[:10]:
                 ship = shipping_of(item)
                 ship_text = "shipping unknown" if ship is None else f"+ {ship:.2f} shipping"
-                price_text = f"{price_of(item):.2f} {ship_text}"
-                condition = item.get("condition", "Condition not listed")
-                link = item.get("itemWebUrl")
-                pushed = attempt("ntfy", notify, f"{name}: {price_text}",
-                                 f"{item.get('title')}\n{condition}", link)
-                # "emailed" stops repeat emails while a failed ntfy alert is being retried.
-                emailed = state.setdefault("emailed", [])
-                if item["itemId"] not in emailed:
-                    if attempt("Email", open_issue, f"{price_text}: {item.get('title')}",
-                               f"New match for {name}. {condition}.", link):
-                        emailed.append(item["itemId"])
-                    else:
-                        failed = True
-                if pushed:
-                    state["ids"].append(item["itemId"])
-                    state["emailed"] = [i for i in emailed if i != item["itemId"]]
-                else:
-                    failed = True
+                notify(f"{name}: {price_of(item):.2f} {ship_text}",
+                       f"{item.get('title')}\n{item.get('condition', 'Condition not listed')}",
+                       item.get("itemWebUrl"))
+                state["ids"].append(item["itemId"])
                 seen[name] = state
             # Anything past the first 10 stays unseen and goes out on the next run.
             state["ids"] = state["ids"][-2000:]
@@ -173,4 +127,4 @@ def main():
 
 
 if __name__ == "__main__":
-    send_test() if "--test" in sys.argv else main()
+    main()
