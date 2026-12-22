@@ -1,6 +1,7 @@
 # eBay tracker
 
 Checks eBay about every 5 minutes and pushes new matching listings to your phone.
+As a backup, it also opens a GitHub issue for each match, which GitHub emails to you.
 
 ## Setup
 1. **eBay keys:** sign up at https://developer.ebay.com and create a *Production* keyset.
@@ -30,6 +31,10 @@ Checks eBay about every 5 minutes and pushes new matching listings to your phone
 Add more objects to `watches` to track more products.
 
 ## Notes
+- Backup emails go to the address in your GitHub notification settings. The issues are
+  public in a public repository. You can close or ignore them.
+- To test both alerts, go to Actions > eBay tracker > Run workflow and tick
+  "Only send a test alert".
 - Only listings created after the first run are sent. The first run sends one
   "tracking started" message. To start over for a watch, change its name.
 - An auction is alerted once, at its current bid, which can rise later.
