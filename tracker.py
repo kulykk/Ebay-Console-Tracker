@@ -1,11 +1,12 @@
 """Check eBay for listings that match config.json and push new ones to your phone via ntfy."""
-import base64, json, os, sys, urllib.parse, urllib.request
+import base64, json, os, sys, time, urllib.error, urllib.parse, urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
 HERE = Path(__file__).parent
 SEEN = HERE / "seen.json"
 API = "https://api.ebay.com"
+RETRY_WAITS = [5, 15]  # Seconds to wait before trying a refused alert again.
 
 
 def call(url, data=None, headers=None):
@@ -81,7 +82,15 @@ def notify(title, message, link=None):
     payload = {"topic": os.environ["NTFY_TOPIC"], "title": title, "message": message}
     if link:
         payload["click"] = link
-    call("https://ntfy.sh/", json.dumps(payload).encode(), {"Content-Type": "application/json"})
+    # ntfy limits senders by IP address, and GitHub's machines share theirs.
+    for wait in RETRY_WAITS + [None]:
+        try:
+            call("https://ntfy.sh/", json.dumps(payload).encode(), {"Content-Type": "application/json"})
+            return
+        except urllib.error.HTTPError as error:
+            if error.code != 429 or wait is None:
+                raise RuntimeError(f"ntfy refused the alert ({error}); the next run will try again") from error
+        time.sleep(wait)
 
 
 def main():
@@ -95,7 +104,10 @@ def main():
             first_run = name not in seen
             now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")
             state = seen.get(name, {"since": now, "ids": []})
-            items = search(token, watch, config.get("marketplace", "EBAY_US"), config.get("currency", "USD"))
+            try:
+                items = search(token, watch, config.get("marketplace", "EBAY_US"), config.get("currency", "USD"))
+            except urllib.error.HTTPError as error:
+                raise RuntimeError(f"eBay refused the search ({error})") from error
             old = set(state["ids"])
             # Only listings created after tracking began count as new.
             new = [i for i in items
