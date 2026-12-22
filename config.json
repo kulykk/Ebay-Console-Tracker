@@ -1,0 +1,26 @@
+{
+  "marketplace": "EBAY_US",
+  "currency": "USD",
+  "watches": [
+    {
+      "name": "Nintendo 3DS and 2DS",
+      "keywords": "nintendo (3ds, 2ds)",
+      "category_id": "139971",
+      "condition_ids": [7000],
+      "item_location_country": "US",
+      "max_price": 69.99,
+      "buying_options": ["FIXED_PRICE", "AUCTION"],
+      "exclude": ["box only", "empty box", "shell only", "dock only"]
+    },
+    {
+      "name": "Nintendo Switch",
+      "keywords": "nintendo switch",
+      "category_id": "139971",
+      "condition_ids": [7000],
+      "item_location_country": "US",
+      "max_price": 69.99,
+      "buying_options": ["FIXED_PRICE", "AUCTION"],
+      "exclude": ["box only", "empty box", "shell only", "dock only"]
+    }
+  ]
+}
