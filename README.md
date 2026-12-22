@@ -1,6 +1,6 @@
 # eBay tracker
 
-Checks eBay every 30 minutes and pushes new matching listings to your phone.
+Checks eBay about every 5 minutes and pushes new matching listings to your phone.
 
 ## Setup
 1. **eBay keys:** sign up at https://developer.ebay.com and create a *Production* keyset.
@@ -8,7 +8,7 @@ Checks eBay every 30 minutes and pushes new matching listings to your phone.
    this script stores no user data (only listing IDs), so look at the exemption option.
 2. **Phone alerts:** install the free **ntfy** app and subscribe to a long, hard-to-guess
    topic name. Anyone who knows the name can read it.
-3. **GitHub:** create a private repository and upload these files, keeping the
+3. **GitHub:** create a public repository and upload these files, keeping the
    `.github/workflows/tracker.yml` path. That folder is hidden on many computers.
 4. In the repository, go to Settings > Secrets and variables > Actions and add
    `EBAY_CLIENT_ID`, `EBAY_CLIENT_SECRET` and `NTFY_TOPIC`.
@@ -33,5 +33,7 @@ Add more objects to `watches` to track more products.
 - Only listings created after the first run are sent. The first run sends one
   "tracking started" message. To start over for a watch, change its name.
 - An auction is alerted once, at its current bid, which can rise later.
-- GitHub can start scheduled runs late. Running every 30 minutes keeps a private
-  repository around 1,500 Actions minutes a month.
+- GitHub can start scheduled runs late or skip one. Running every 5 minutes is only
+  free in a public repository. In a private one, use `7,37 * * * *` (every 30 minutes),
+  which is around 1,500 Actions minutes a month.
+- Never put your eBay keys or ntfy topic in a file. Keep them in the repository's secrets.
